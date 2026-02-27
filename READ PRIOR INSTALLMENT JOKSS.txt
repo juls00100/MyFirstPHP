@@ -1,0 +1,7 @@
+use this in browser:
+
+   http://localhost/phpEvaluation/index.php
+
+but first check the destination.
+import the database ga
+then run betss
