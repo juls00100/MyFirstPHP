@@ -106,8 +106,34 @@ if ($actual_t_id) {
            </div>
             
             <div class="footer-actions">   
-            <a href="logout.php" class="back-btn" onclick="return confirm('Are you sure you want to logout?');">← Logout</a>
+            <a href="#" class="back-btn" onclick="showConfirm('Are you sure you want to logout?', function(res){ if(res) window.location='logout.php'; }); return false;">← Logout</a>
         </div>
     </div>
+
+<!-- include shared confirm function -->
+<script>
+function showConfirm(message, callback) {
+    let modal = document.getElementById('confirmModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.className = 'confirm-modal';
+        modal.id = 'confirmModal';
+        modal.innerHTML = `<div class="confirm-box"><p id="confirmMsg"></p>
+            <button class="confirm-btn confirm">Yes</button>
+            <button class="confirm-btn cancel">No</button></div>`;
+        document.body.appendChild(modal);
+        modal.querySelector('.confirm-btn.confirm').addEventListener('click', () => {
+            modal.style.display = 'none';
+            callback(true);
+        });
+        modal.querySelector('.confirm-btn.cancel').addEventListener('click', () => {
+            modal.style.display = 'none';
+            callback(false);
+        });
+    }
+    modal.querySelector('#confirmMsg').textContent = message;
+    modal.style.display = 'flex';
+}
+</script>
 </body>
 </html>

@@ -13,6 +13,17 @@ if (!isset($_GET['id'])) {
 }
 
 $id = (int)$_GET['id'];
+// determine if department/year columns exist (optional)
+$hasDeptColumn = false;
+$hasYearColumn = false;
+$colCheck = $conn->query("SHOW COLUMNS FROM tbl_user LIKE 'u_department'");
+if ($colCheck && $colCheck->num_rows > 0) {
+    $hasDeptColumn = true;
+}
+$colCheck2 = $conn->query("SHOW COLUMNS FROM tbl_user LIKE 'u_year'");
+if ($colCheck2 && $colCheck2->num_rows > 0) {
+    $hasYearColumn = true;
+}
 $user_q = $conn->prepare("SELECT * FROM tbl_user WHERE u_id = ?");
 $user_q->bind_param("i", $id);
 $user_q->execute();
@@ -29,9 +40,39 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $last = $_POST['u_last_name'];
     $email = $_POST['u_email'];
     $status = $_POST['u_status'];
+    $dept = $hasDeptColumn ? ($_POST['u_department'] ?? '') : null;
+    $year = $hasYearColumn ? ($_POST['u_year'] ?? '') : null;
 
-    $stmt = $conn->prepare("UPDATE tbl_user SET u_first_name = ?, u_last_name = ?, u_email = ?, u_status = ? WHERE u_id = ?");
-    $stmt->bind_param("ssssi", $first, $last, $email, $status, $id);
+    if ($hasDeptColumn || $hasYearColumn) {
+        // build update dynamically
+        $parts = [
+            'u_first_name = ?',
+            'u_last_name = ?',
+            'u_email = ?',
+            'u_status = ?'
+        ];
+        $types = 'ssss';
+        $params = [&$first, &$last, &$email, &$status];
+        if ($hasDeptColumn) {
+            $parts[] = 'u_department = ?';
+            $types .= 's';
+            $params[] = &$dept;
+        }
+        if ($hasYearColumn) {
+            $parts[] = 'u_year = ?';
+            $types .= 's';
+            $params[] = &$year;
+        }
+        $parts[] = 'u_id = ?';
+        $types .= 'i';
+        $params[] = &$id;
+        $sql = "UPDATE tbl_user SET " . implode(', ', $parts) . " WHERE u_id = ?";
+        $stmt = $conn->prepare($sql);
+        $stmt->bind_param($types, ...$params);
+    } else {
+        $stmt = $conn->prepare("UPDATE tbl_user SET u_first_name = ?, u_last_name = ?, u_email = ?, u_status = ? WHERE u_id = ?");
+        $stmt->bind_param("ssssi", $first, $last, $email, $status, $id);
+    }
     if ($stmt->execute()) {
         header('Location: manage_students.php?msg=updated');
         exit;
@@ -67,6 +108,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
                 <label for="u_email">Email</label>
                 <input type="email" name="u_email" id="u_email" value="<?php echo htmlspecialchars($user['u_email']); ?>" required>
+
+                <?php if ($hasDeptColumn): ?>
+                    <label for="u_department">Department</label>
+                    <input type="text" name="u_department" id="u_department" value="<?php echo htmlspecialchars($user['u_department'] ?? ''); ?>">
+                <?php endif; ?>
+                <?php if ($hasYearColumn): ?>
+                    <label for="u_year">Year</label>
+                    <input type="text" name="u_year" id="u_year" value="<?php echo htmlspecialchars($user['u_year'] ?? ''); ?>">
+                <?php endif; ?>
 
                 <label for="u_status">Status</label>
                 <select name="u_status" id="u_status">

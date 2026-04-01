@@ -102,7 +102,7 @@ $categories = $conn->query("SELECT * FROM tbl_question_categories ORDER BY cat_n
                         <?php if ($questions->num_rows > 0): ?>
                             <?php while($row = $questions->fetch_assoc()): ?>
                             <tr>
-                                <td><span class="category-tag"><?php echo htmlspecialchars($row['cat_name'] ?? 'Uncategorized'); ?></span></td>
+                                <td><span><?php echo htmlspecialchars($row['cat_name'] ?? 'Uncategorized'); ?></span></td>
                                 <td><?php echo $row['q_text']; ?></td>
                                 <td>
                                     <div class="action-btns">

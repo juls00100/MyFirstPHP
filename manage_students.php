@@ -7,6 +7,13 @@ if (!isset($_SESSION['u_id']) || $_SESSION['u_type'] !== 'Admin') {
     exit;
 }
 
+// determine if year column exists
+$hasYearColumn = false;
+$colYr = $conn->query("SHOW COLUMNS FROM tbl_user LIKE 'u_year'");
+if ($colYr && $colYr->num_rows > 0) {
+    $hasYearColumn = true;
+}
+
 // 1. Fetch PENDING students first (Needs attention)
 $pending_students = $conn->query("SELECT * FROM tbl_user WHERE u_type = 'Student' AND u_status = 'Pending' ORDER BY u_id DESC");
 
@@ -70,6 +77,8 @@ $approved_students = $conn->query("SELECT * FROM tbl_user WHERE u_type = 'Studen
                         <th>ID</th>
                         <th>Full Name</th>
                         <th>Email</th>
+                        <th>Department</th>
+                        <?php if ($hasYearColumn): ?><th>Year</th><?php endif; ?>
                         <th>Status</th>
                         <th style="width:220px; text-align:center;">Actions</th>
                     </tr>
@@ -81,18 +90,20 @@ $approved_students = $conn->query("SELECT * FROM tbl_user WHERE u_type = 'Studen
                             <td><?php echo $row['u_id']; ?></td>
                             <td><?php echo $row['u_first_name'] . ' ' . $row['u_last_name']; ?></td>
                             <td><?php echo $row['u_email']; ?></td>
+                            <td><?php echo isset($row['u_department']) ? htmlspecialchars($row['u_department']) : '-'; ?></td>
+                            <?php if ($hasYearColumn): ?><td><?php echo isset($row['u_year']) ? htmlspecialchars($row['u_year']) : '-'; ?></td><?php endif; ?>
                             <td><span class="status-badge status-pending"><?php echo $row['u_status']; ?></span></td>
                             <td>
                                 <div class="action-btns">
                                     <a href="approve.php?id=<?php echo $row['u_id']; ?>" class="btn-small btn-approve">Approve</a>
                                     <a href="edit_user.php?id=<?php echo $row['u_id']; ?>" class="btn-small btn-edit">Edit</a>
-                                    <a href="delete_user.php?id=<?php echo $row['u_id']; ?>" class="btn-small btn-delete" onclick="return confirm('Reject and delete this student?')">Delete</a>
+                                    <a href="#" class="btn-small btn-delete" onclick="showConfirm('Reject and delete this student?', function(r){ if(r) window.location='delete_user.php?id=<?php echo $row['u_id']; ?>'; }); return false;">Delete</a>
                                 </div>
                             </td>
                         </tr>
                         <?php endwhile; ?>
                     <?php else: ?>
-                        <tr><td colspan="5" style="text-align:center;">No pending registrations.</td></tr>
+                        <tr><td colspan="<?php echo 5 + ($hasYearColumn ? 1 : 0); ?>" style="text-align:center;">No pending registrations.</td></tr>
                     <?php endif; ?>
                 </tbody>
             </table>
@@ -109,6 +120,8 @@ $approved_students = $conn->query("SELECT * FROM tbl_user WHERE u_type = 'Studen
                         <th>ID</th>
                         <th>Full Name</th>
                         <th>Email</th>
+                        <th>Department</th>
+                        <?php if ($hasYearColumn): ?><th>Year</th><?php endif; ?>
                         <th>Status</th>
                         <th style="width:220px; text-align:center;">Actions</th>
                     </tr>
@@ -120,17 +133,19 @@ $approved_students = $conn->query("SELECT * FROM tbl_user WHERE u_type = 'Studen
                             <td><?php echo $row['u_id']; ?></td>
                             <td><?php echo $row['u_first_name'] . ' ' . $row['u_last_name']; ?></td>
                             <td><?php echo $row['u_email']; ?></td>
+                            <td><?php echo isset($row['u_department']) ? htmlspecialchars($row['u_department']) : '-'; ?></td>
+                            <?php if ($hasYearColumn): ?><td><?php echo isset($row['u_year']) ? htmlspecialchars($row['u_year']) : '-'; ?></td><?php endif; ?>
                             <td><span class="status-badge status-approved"><?php echo $row['u_status']; ?></span></td>
                             <td>
                                 <div class="action-btns">
                                     <a href="edit_user.php?id=<?php echo $row['u_id']; ?>" class="btn-small btn-edit">Edit</a>
-                                    <a href="delete_user.php?id=<?php echo $row['u_id']; ?>" class="btn-small btn-delete" onclick="return confirm('Delete this student record?')">Delete</a>
+                                    <a href="#" class="btn-small btn-delete" onclick="showConfirm('Delete this student record?', function(r){ if(r) window.location='delete_user.php?id=<?php echo $row['u_id']; ?>'; }); return false;">Delete</a>
                                 </div>
                             </td>
                         </tr>
                         <?php endwhile; ?>
                     <?php else: ?>
-                        <tr><td colspan="5" style="text-align:center;">No approved students found.</td></tr>
+                        <tr><td colspan="<?php echo 5 + ($hasYearColumn ? 1 : 0); ?>" style="text-align:center;">No approved students found.</td></tr>
                     <?php endif; ?>
                 </tbody>
             </table>
@@ -140,5 +155,30 @@ $approved_students = $conn->query("SELECT * FROM tbl_user WHERE u_type = 'Studen
             <a href="admin_dash.php" class="back-btn">← Back to Dashboard</a>
         </div>
     </div>
+
+<script>
+function showConfirm(message, callback) {
+    let modal = document.getElementById('confirmModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.className = 'confirm-modal';
+        modal.id = 'confirmModal';
+        modal.innerHTML = `<div class="confirm-box"><p id="confirmMsg"></p>
+            <button class="confirm-btn confirm">Yes</button>
+            <button class="confirm-btn cancel">No</button></div>`;
+        document.body.appendChild(modal);
+        modal.querySelector('.confirm-btn.confirm').addEventListener('click', () => {
+            modal.style.display = 'none';
+            callback(true);
+        });
+        modal.querySelector('.confirm-btn.cancel').addEventListener('click', () => {
+            modal.style.display = 'none';
+            callback(false);
+        });
+    }
+    modal.querySelector('#confirmMsg').textContent = message;
+    modal.style.display = 'flex';
+}
+</script>
 </body>
 </html>

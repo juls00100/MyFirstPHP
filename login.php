@@ -43,7 +43,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-    <div class="container" style="max-width: 400px;">
+    <div class="container" style="max-width: 400px; margin-left: auto; margin-right: auto;">
         <h1>Login</h1>
         
         <?php if(isset($_GET['registered'])): ?>

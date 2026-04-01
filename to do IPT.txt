@@ -1,0 +1,3 @@
+admin has to add all users
+alert - css
+password validation

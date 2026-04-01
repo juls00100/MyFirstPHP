@@ -15,18 +15,30 @@ $hasDepartments = ($departments->num_rows > 0);
 // Handle Form Submission (Add Teacher)
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['add_teacher'])) {
     if (!$hasDepartments) {
-        $msg = "Please add a department before creating a teacher.";
+        $_SESSION['flash'] = "Please add a department before creating a teacher.";
+        $_SESSION['flash_type'] = 'error';
+        header('Location: manage_teachers.php');
+        exit;
     } else {
         $fname = $_POST['t_first_name'];
         $lname = $_POST['t_last_name'];
         $dept  = $_POST['t_department'];
         $email = $_POST['t_email'];
-        $password = password_hash($_POST['t_password'], PASSWORD_DEFAULT);
+        $rawPwd = $_POST['t_password'];
+        if (!preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $rawPwd)) {
+            $_SESSION['flash'] = "Password must be at least 8 characters and include letters and numbers.";
+            $_SESSION['flash_type'] = 'error';
+            header('Location: manage_teachers.php');
+            exit;
+        }
+        $password = password_hash($rawPwd, PASSWORD_DEFAULT);
         
         // Check if email already exists
         $check = $conn->query("SELECT * FROM tbl_user WHERE u_email = '$email'");
         if ($check->num_rows > 0) {
-            echo "<script>alert('Email already exists!'); window.location='manage_teachers.php';</script>";
+            $_SESSION['flash'] = "Email already exists!";
+            $_SESSION['flash_type'] = 'error';
+            header('Location: manage_teachers.php');
             exit;
         }
         
@@ -44,7 +56,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['add_teacher'])) {
         $stmt->execute();
         $stmt->close();
         
-        echo "<script>alert('Teacher account created successfully! Email: $email'); window.location='manage_teachers.php';</script>";
+        $_SESSION['flash'] = "Teacher account created successfully! Email: $email";
+        $_SESSION['flash_type'] = 'success';
+        header('Location: manage_teachers.php');
+        exit;
     }
 }
 
@@ -106,6 +121,11 @@ $teachers = $conn->query("
 </head>
 <body>
     <div class="container" style="width: 95%; max-width: 1200px;">
+        <?php if (isset($_SESSION['flash'])): ?>
+            <div class="message <?php echo $_SESSION['flash_type']; ?>">
+                <?php echo $_SESSION['flash']; unset($_SESSION['flash'], $_SESSION['flash_type']); ?>
+            </div>
+        <?php endif; ?>
         <h1>Manage Teachers</h1>
         <p>Register new teachers into the evaluation system. </p>
 
@@ -198,5 +218,53 @@ $teachers = $conn->query("
             <a href="admin_dash.php" class="back-btn">← Back to Dashboard</a>
         </div>
     </div>
+
+<!-- shared scripts for alerts/modal and validation -->
+<script>
+function showCustomAlert(message, type='success', duration=3000) {
+    const box = document.createElement('div');
+    box.className = 'custom-alert ' + type;
+    box.textContent = message;
+    document.body.appendChild(box);
+    box.style.display = 'block';
+    setTimeout(() => { box.style.opacity = 0; setTimeout(() => box.remove(), 500); }, duration);
+}
+
+function showConfirm(message, callback) {
+    let modal = document.getElementById('confirmModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.className = 'confirm-modal';
+        modal.id = 'confirmModal';
+        modal.innerHTML = `<div class="confirm-box"><p id="confirmMsg"></p>
+            <button class="confirm-btn confirm">Yes</button>
+            <button class="confirm-btn cancel">No</button></div>`;
+        document.body.appendChild(modal);
+        modal.querySelector('.confirm-btn.confirm').addEventListener('click', () => {
+            modal.style.display = 'none';
+            callback(true);
+        });
+        modal.querySelector('.confirm-btn.cancel').addEventListener('click', () => {
+            modal.style.display = 'none';
+            callback(false);
+        });
+    }
+    modal.querySelector('#confirmMsg').textContent = message;
+    modal.style.display = 'flex';
+}
+
+// validate teacher password
+const teacherForm = document.querySelector('form');
+if (teacherForm) {
+    teacherForm.addEventListener('submit', function(e) {
+        const pwd = this.querySelector('input[name="t_password"]').value;
+        const regex = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/;
+        if (!regex.test(pwd)) {
+            e.preventDefault();
+            showCustomAlert('Password must be at least 8 characters and include letters and numbers.', 'error');
+        }
+    });
+}
+</script>
 </body>
 </html>

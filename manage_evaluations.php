@@ -71,6 +71,10 @@ $result = $conn->query($query);
             font-weight: bold;
             display: inline-block;
         }
+        .status-pending {
+            background: #e74c3c; /* red alert */
+            color: white;
+        }
         .status-submitted {
             background: #3498db;
             color: white;

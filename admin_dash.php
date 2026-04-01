@@ -13,12 +13,23 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['add_student'])) {
     $fname = $_POST['u_first_name'];
     $lname = $_POST['u_last_name'];
     $email = $_POST['u_email'];
-    $password = password_hash($_POST['u_password'], PASSWORD_DEFAULT);
+
+    // server-side password complexity check
+    $rawPwd = $_POST['u_password'];
+    if (!preg_match('/^(?=.*[A-Za-z])(?=.*\d).{8,}$/', $rawPwd)) {
+        $_SESSION['flash'] = "Password must be at least 8 characters and include letters and numbers.";
+        $_SESSION['flash_type'] = 'error';
+        header('Location: admin_dash.php');
+        exit;
+    }
+    $password = password_hash($rawPwd, PASSWORD_DEFAULT);
     
     // Check if email already exists
     $check = $conn->query("SELECT * FROM tbl_user WHERE u_email = '$email'");
     if ($check->num_rows > 0) {
-        echo "<script>alert('Email already exists!'); window.location='admin_dash.php';</script>";
+        $_SESSION['flash'] = "Email already exists!";
+        $_SESSION['flash_type'] = 'error';
+        header('Location: admin_dash.php');
         exit;
     }
     
@@ -30,7 +41,10 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['add_student'])) {
     $stmt->execute();
     $stmt->close();
     
-    echo "<script>alert('Student account created successfully! Email: $email'); window.location='admin_dash.php';</script>";
+    $_SESSION['flash'] = "Student account created successfully! Email: $email";
+    $_SESSION['flash_type'] = 'success';
+    header('Location: admin_dash.php');
+    exit;
 }
 
 // Get accurate counts from the database
@@ -84,6 +98,11 @@ $pending_users_list = $conn->query("SELECT * FROM tbl_user WHERE u_status = 'Pen
 </head>
 <body>
     <div class="container" style="width: 100%; max-width: 1100px;">
+        <?php if (isset($_SESSION['flash'])): ?>
+            <div class="message <?php echo $_SESSION['flash_type']; ?>">
+                <?php echo $_SESSION['flash']; unset($_SESSION['flash'], $_SESSION['flash_type']); ?>
+            </div>
+        <?php endif; ?>
         <h1>Admin Dashboard</h1>
         <h2 style="text-align:left;">System Overview</h2>
         <div class="stats-grid">
@@ -117,13 +136,19 @@ $pending_users_list = $conn->query("SELECT * FROM tbl_user WHERE u_status = 'Pen
                 <p><?php echo $questions_count; ?> Questions</p>
             </div>
             </a>
+            <a href="assign_evaluations.php" class="stat-link">
+            <div class="stat-card">
+                <h3>Assign Evaluations</h3>
+                <p>Pick teachers & students</p>
+            </div>
+            </a>
             <a href="manage_students.php" class="stat-link">
             <div class="stat-card">
                 <h3>Students</h3>
                 <p><?php echo $students_count; ?> Total Student/s</p>
             </div>
             </a>
-            <a href="view_evaluations.php" class="stat-link">
+            <a href="view_evaluations_admin.php" class="stat-link">
             <div class="stat-card">
                 <h3>Evaluations</h3>
                 <p><?php echo $evaluations_count; ?> Completed</p>
@@ -182,8 +207,56 @@ $pending_users_list = $conn->query("SELECT * FROM tbl_user WHERE u_status = 'Pen
         </table>
 
         <div class="footer-actions">   
-    <a href="logout.php" class="back-btn" onclick="return confirm('Are you sure you want to logout?');">← Logout</a>
+    <a href="#" class="back-btn" onclick="showConfirm('Are you sure you want to logout?', function(res){ if(res) window.location='logout.php'; }); return false;">← Logout</a>
 </div>
     </div>
+
+<!-- shared modal/alert scripts -->
+<script>
+function showCustomAlert(message, type='success', duration=3000) {
+    const box = document.createElement('div');
+    box.className = 'custom-alert ' + type;
+    box.textContent = message;
+    document.body.appendChild(box);
+    box.style.display = 'block';
+    setTimeout(() => { box.style.opacity = 0; setTimeout(() => box.remove(), 500); }, duration);
+}
+
+function showConfirm(message, callback) {
+    let modal = document.getElementById('confirmModal');
+    if (!modal) {
+        modal = document.createElement('div');
+        modal.className = 'confirm-modal';
+        modal.id = 'confirmModal';
+        modal.innerHTML = `<div class="confirm-box"><p id="confirmMsg"></p>
+            <button class="confirm-btn confirm">Yes</button>
+            <button class="confirm-btn cancel">No</button></div>`;
+        document.body.appendChild(modal);
+        modal.querySelector('.confirm-btn.confirm').addEventListener('click', () => {
+            modal.style.display = 'none';
+            callback(true);
+        });
+        modal.querySelector('.confirm-btn.cancel').addEventListener('click', () => {
+            modal.style.display = 'none';
+            callback(false);
+        });
+    }
+    modal.querySelector('#confirmMsg').textContent = message;
+    modal.style.display = 'flex';
+}
+
+// password validation when adding student
+const adminForm = document.querySelector('form[method="POST"]');
+if (adminForm) {
+    adminForm.addEventListener('submit', function(e) {
+        const pwd = this.querySelector('input[name="u_password"]').value;
+        const regex = /^(?=.*[A-Za-z])(?=.*\d).{8,}$/; // min8, letter and number
+        if (!regex.test(pwd)) {
+            e.preventDefault();
+            showCustomAlert('Password must be at least 8 characters and include letters and numbers.', 'error');
+        }
+    });
+}
+</script>
 </body>
 </html>

@@ -9,8 +9,22 @@ if (!isset($_SESSION['u_id']) || $_SESSION['u_type'] !== 'Student') {
 }
 
 // Get IDs from URL/Session
-$t_id = isset($_GET['t_id']) ? $_GET['t_id'] : null;
 $u_id = $_SESSION['u_id'];
+$e_id = isset($_GET['e_id']) ? (int)$_GET['e_id'] : null;
+
+if ($e_id) {
+    // load assignment record
+    $eval_check = $conn->query("SELECT t_id, c_id FROM tbl_evaluations WHERE e_id = $e_id AND u_id = '$u_id'");
+    if ($eval_check && $eval_check->num_rows > 0) {
+        $row = $eval_check->fetch_assoc();
+        $t_id = $row['t_id'];
+        $assigned_course = $row['c_id'];
+    } else {
+        die("Assignment not found.");
+    }
+} else {
+    $t_id = isset($_GET['t_id']) ? $_GET['t_id'] : null;
+}
 
 if (!$t_id) {
     die("Teacher ID missing.");
@@ -150,9 +164,22 @@ $questions = $conn->query("SELECT * FROM tbl_questions ORDER BY q_id");
         
         <form action="save_evaluation.php" method="POST" class="eval-form">
     <input type="hidden" name="t_id" value="<?php echo $t_id; ?>">
+    <?php if (isset($e_id)): ?>
+        <input type="hidden" name="e_id" value="<?php echo $e_id; ?>">
+    <?php endif; ?>
 
         <div class="selection-card">
             <label for="c_id">📚 Select the Course you are evaluating:</label>
+            <?php if (isset($assigned_course) && $assigned_course): ?>
+                <?php // if course already assigned, show as readonly text and use hidden input ?>
+                <?php
+                // fetch course name
+                $course_info = $conn->query("SELECT c.c_name, d.d_name FROM tbl_courses c LEFT JOIN tbl_departments d ON c.d_id = d.d_id WHERE c.c_id = $assigned_course")->fetch_assoc();
+                $displayCourse = $course_info ? $course_info['c_name'] . (isset($course_info['d_name']) ? " (".$course_info['d_name'].")" : "") : 'Course #'.$assigned_course;
+                ?>
+                <p><?php echo htmlspecialchars($displayCourse); ?></p>
+                <input type="hidden" name="c_id" value="<?php echo $assigned_course; ?>">
+            <?php else: ?>
             <select name="c_id" id="c_id" required>
                 <option value="">-- Choose Course --</option>
                 <?php 
@@ -169,6 +196,7 @@ $questions = $conn->query("SELECT * FROM tbl_questions ORDER BY q_id");
                     <option value="" disabled>No courses assigned to this teacher</option>
                 <?php endif; ?>
             </select>
+            <?php endif; ?>
         </div>
 
         <table class="eval-table">

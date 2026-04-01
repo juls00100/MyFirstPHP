@@ -231,7 +231,7 @@ if (count($question_averages) > 0) {
             <table>
                 <thead>
                     <tr>
-                        <th>Student Name</th>
+                        <th>Student Year</th>
                         <th>Course</th>
                         <th style="text-align: right;">Average Score</th>
                     </tr>
@@ -241,7 +241,7 @@ if (count($question_averages) > 0) {
                         $score = !empty($eval['responses']) ? round(array_sum($eval['responses']) / count($eval['responses']), 2) : 0;
                     ?>
                     <tr>
-                        <td><?php echo htmlspecialchars($eval['student_name']); ?></td>
+                        <td><?php echo htmlspecialchars($eval['u_year']); ?></td>
                         <td><?php echo htmlspecialchars($eval['course_name'] ?? 'N/A'); ?></td>
                         <td style="text-align: right; color: var(--primary); font-weight: bold;">
                             <?php echo $score; ?> / 5
